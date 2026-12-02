@@ -5,3 +5,4 @@ src/
 weights/model.safetensors
 weights/tmp*/
 __pycache__/
+.cache/
