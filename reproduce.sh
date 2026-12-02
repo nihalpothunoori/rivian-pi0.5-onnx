@@ -6,9 +6,8 @@
 #
 # Knobs (environment variables):
 #   THREADS=16     torch / onnxruntime CPU threads
-#   SKIP_SETUP=1   do not run ./setup.sh first (environment, openpi code and weights already in place)
 #
-# Needs: Linux x86_64, network for the first run (about 4 GB of wheels + the 7.5 GB checkpoint),
+# Needs: Linux x86_64, network for the first run (wheels + the openpi checkpoint download),
 # 20 GB of free RAM and 7 GB of free disk for the outputs. No GPU is used.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -23,9 +22,7 @@ OUT=outputs/onnx_float
 say() { printf '\n==== %s  (%s)\n' "$*" "$(date +%H:%M:%S)"; }
 
 # ---------------------------------------------------------------- 1-2. environment, openpi code, weights
-if [ "${SKIP_SETUP:-0}" != "1" ]; then
-    ./setup.sh
-fi
+./setup.sh                              # idempotent: finished steps are skipped
 "$PY" - <<'PYEOF'
 import importlib.metadata as md
 from transformers.models.siglip import check

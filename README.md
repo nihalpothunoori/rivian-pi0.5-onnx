@@ -1,42 +1,42 @@
 # pi0.5 float ONNX graphs
 
-Builds ONNX graphs of the unmodified PyTorch pi0.5 LIBERO model (SigLIP vision tower, Gemma VLM, action
+Builds ONNX graphs of the unmodified PyTorch pi0.5 model (SigLIP vision tower, Gemma VLM, action
 expert; the first two layers of each stack). It then checks the graphs against PyTorch, and checks that the same
 input gives the same output twice. Everything runs on CPU in fp32.
+
+**Just want to look at the graphs?** They are committed in **[`graphs/`](graphs/)**. Open
+`graphs/pi05_float_gemma_expert_2layer_noweights.onnx` in [netron.app](https://netron.app). No setup is needed (see
+[Looking at the graphs](#looking-at-the-graphs)).
+
+**To rebuild them and check parity yourself:**
 
 ```bash
 git clone git@github.com:nihalpothunoori/rivian-pi0.5-onnx.git
 cd rivian-pi0.5-onnx
-export HF_TOKEN=hf_...        # read access to the weights repo (see "Weights"); or `huggingface-cli login`
-./reproduce.sh                # setup + build + checks + checksum compare; exit code 0 = everything passed
+./reproduce.sh        # setup + build + parity checks + checksum compare; exit code 0 = everything passed
 ```
 
-The first run takes about 15 minutes: 4 GB of wheels, the 7.5 GB checkpoint, then about 3 minutes of build on a
-48-core machine. Re-runs skip the finished setup steps. `SKIP_SETUP=1 ./reproduce.sh` skips setup entirely.
-
-## What you need
-
-| | |
-|---|---|
-| OS | Linux x86_64. No GPU is used. |
-| RAM / disk | 20 GB free RAM, about 25 GB free disk (checkpoint 7.5 GB, venv 5.3 GB, outputs 6.3 GB, caches) |
-| network | github.com (uv, openpi code), pypi.org (wheels), huggingface.co (weights) |
-| tools | `git`, `curl`, `sha256sum`. `uv` is installed into `.tools/` if it is not on PATH. |
+No account or token is needed. The first run downloads about 4 GB of Python wheels and openpi's public checkpoint
+(about 12 GB), converts it to PyTorch with openpi's own script, then builds (about 3 minutes on 48 cores).
+Re-running skips every finished setup step.
 
 ## Weights
 
-The pi0.5 LIBERO checkpoint in PyTorch format, **`weights/model.safetensors`** (7.5 GB, not in git).
+The pi0.5 checkpoint in PyTorch format, **`weights/model.safetensors`** (14.5 GB fp32, not in git).
+`setup.sh` creates it by running **`scripts/get_checkpoint.sh`**, which:
 
-* **Where it comes from:** `setup.sh` downloads `teacher_pytorch/model.safetensors` from the private Hugging Face
-  model repo **[nihalpothunoori/rivian-pi05-quant](https://huggingface.co/nihalpothunoori/rivian-pi05-quant)**. That needs an
-  `HF_TOKEN` with read access, or a saved `huggingface-cli login`.
-* **Already have it?** Run `WEIGHTS_FILE=/path/to/model.safetensors ./setup.sh`. The file is copied in.
-* **Original source:** Physical Intelligence's `pi05_libero` checkpoint, `gs://openpi-assets/checkpoints/pi05_libero`
-  (JAX, public). It was converted to PyTorch with openpi's
-  [`examples/convert_jax_model_to_pytorch.py`](https://github.com/Physical-Intelligence/openpi/blob/main/examples/convert_jax_model_to_pytorch.py).
-  See the openpi README, "PyTorch support".
-* Either way, the file is checked against `weights/SHA256SUMS`
-  (`c1efa01d…44a`). A different file fails setup.
+1. clones [openpi](https://github.com/Physical-Intelligence/openpi) at the pinned commit into `.cache/openpi-src/`
+   and builds openpi's own environment from its `uv.lock` (JAX, flax, orbax);
+2. downloads the public JAX checkpoint `gs://openpi-assets/checkpoints/pi05_libero` anonymously into
+   `.cache/openpi/`. That is the checkpoint's name in openpi's bucket: pi0.5 fine-tuned by Physical Intelligence.
+3. converts it with openpi's
+   [`examples/convert_jax_model_to_pytorch.py`](https://github.com/Physical-Intelligence/openpi/blob/main/examples/convert_jax_model_to_pytorch.py)
+   (`--precision float32`);
+4. zeroes `gemma_expert.lm_head.weight`. That tensor is not in the JAX checkpoint, so the converter fills it with
+   random values. The model never uses it, and zeroing it makes the file identical on every run.
+
+The result is checked against `weights/SHA256SUMS` (`bce67ad3…`). If you already have that file, run
+`WEIGHTS_FILE=/path/to/model.safetensors ./setup.sh` to copy it in instead.
 
 ## The openpi model code
 
@@ -119,8 +119,8 @@ outputs/onnx_float/      (created by reproduce.sh, gitignored) graphs and logs
 
 ## Known traps
 
-* **The weights repo is private.** Without `HF_TOKEN` or a saved login, the download fails with 401/404. Use
-  `WEIGHTS_FILE=` if you have the file.
+* **The checkpoint conversion needs about 35 GB of RAM.** openpi's stock converter holds the JAX parameters and
+  the PyTorch model in memory at the same time. It runs once; later runs reuse `weights/model.safetensors`.
 * **The transformers patch is required.** openpi replaces Gemma / SigLIP / PaliGemma modules inside the installed
   `transformers`. `setup.sh` does this and asserts it. If you rebuild `.venv` by hand, re-run `./setup.sh`, or the
   export fails or traces a different model.

@@ -4,5 +4,5 @@
   "paligemma_variant": "gemma_2b",
   "action_expert_variant": "gemma_300m",
   "precision": "bfloat16(norms/projections fp32)",
-  "source": "gs://openpi-assets/checkpoints/pi05_libero (JAX), converted to PyTorch"
+  "source": "openpi pi0.5 fine-tuned checkpoint (JAX), converted to PyTorch"
 }

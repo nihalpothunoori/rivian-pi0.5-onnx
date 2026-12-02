@@ -24,7 +24,7 @@ IMAGE_KEYS = ("base_0_rgb", "left_wrist_0_rgb", "right_wrist_0_rgb")
 
 @dataclasses.dataclass(frozen=True)
 class Pi05Config:
-    """The fields PI0Pytorch reads, with the values of openpi's ``pi05_libero`` config
+    """The fields PI0Pytorch reads, with the values of the fine-tuned checkpoint's openpi config
     (``Pi0Config(pi05=True, action_horizon=10)``; everything else is the Pi0Config default)."""
 
     pi05: bool = True
@@ -54,7 +54,7 @@ def _slice_to_two_layers(pi0) -> None:
     pgwe.gemma_expert.lm_head = nn.Identity()
 
 def build_model():
-    """The pi0.5 LIBERO checkpoint in fp32, sliced to two layers per stack."""
+    """The pi0.5 checkpoint in fp32, sliced to two layers per stack."""
     import safetensors.torch
 
     import openpi.models_pytorch.pi0_pytorch as pi0_mod

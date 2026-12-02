@@ -6,18 +6,16 @@
 #   1. uv (pinned)             -> .tools/uv            (skipped if `uv` is already on PATH)
 #   2. CPython 3.11.16 + .venv  with the exact packages in requirements.txt
 #   3. openpi model code        -> src/openpi/          (git, pinned commit; not stored in this repo)
-#   4. pi0.5 LIBERO checkpoint  -> weights/model.safetensors (7.5 GB, sha256-checked)
+#   4. pi0.5 checkpoint         -> weights/model.safetensors (scripts/get_checkpoint.sh: openpi's public
+#                                  checkpoint, converted to PyTorch with openpi's own script; sha256-checked)
 #
-# Weights come from the Hugging Face repo below (private: needs HF_TOKEN or `huggingface-cli login`).
-# Already have the file?  WEIGHTS_FILE=/path/to/model.safetensors ./setup.sh   (copied, then checked)
+# Already have the converted file?  WEIGHTS_FILE=/path/to/model.safetensors ./setup.sh   (copied, then checked)
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 UV_VERSION=0.12.18
 OPENPI_REPO=https://github.com/Physical-Intelligence/openpi.git
 OPENPI_COMMIT=215abfb217dbac7d5f1273282331b9b1866c0479
-HF_MODEL_REPO="${HF_MODEL_REPO:-nihalpothunoori/rivian-pi05-quant}"
-HF_WEIGHTS_PATH=teacher_pytorch/model.safetensors
 say() { printf '\n==== %s\n' "$*"; }
 
 # ------------------------------------------------------------------ 1. uv
@@ -64,17 +62,7 @@ if ! ( cd weights && sha256sum --quiet -c SHA256SUMS 2>/dev/null ); then
         say "copying $WEIGHTS_FILE -> weights/model.safetensors"
         cp "$WEIGHTS_FILE" weights/model.safetensors
     else
-        say "downloading $HF_WEIGHTS_PATH from hf.co/$HF_MODEL_REPO (7.5 GB)"
-        if [ -z "${HF_TOKEN:-}" ] && [ -f "$HOME/.cache/huggingface/token" ]; then
-            HF_TOKEN="$(cat "$HOME/.cache/huggingface/token")"; export HF_TOKEN
-        fi
-        HF_MODEL_REPO="$HF_MODEL_REPO" HF_WEIGHTS_PATH="$HF_WEIGHTS_PATH" .venv/bin/python - <<'PY'
-import os, shutil, tempfile
-from huggingface_hub import hf_hub_download
-with tempfile.TemporaryDirectory(dir="weights") as d:
-    p = hf_hub_download(os.environ["HF_MODEL_REPO"], os.environ["HF_WEIGHTS_PATH"], local_dir=d)
-    shutil.move(p, "weights/model.safetensors")
-PY
+        scripts/get_checkpoint.sh      # download from openpi's public bucket + convert to PyTorch
     fi
 fi
 say "checking weights"
