@@ -1,0 +1,136 @@
+{
+ "src": "outputs/onnx_float/traced/pi05_float_siglip_2layer.onnx",
+ "top_level_boxes": [
+  [
+   "vision_tower/vision_model/embeddings/patch_embedding",
+   "Conv2d"
+  ],
+  [
+   "vision_tower/vision_model/embeddings/position_embedding",
+   "PositionTable"
+  ],
+  [
+   "vision_tower/vision_model/embeddings/AddPositionEmbedding",
+   "ResidualAdd"
+  ],
+  [
+   "vision_tower/vision_model/encoder/layers.0",
+   "SigLIP_Layer"
+  ],
+  [
+   "vision_tower/vision_model/encoder/layers.1",
+   "SigLIP_Layer"
+  ],
+  [
+   "vision_tower/vision_model/post_layernorm",
+   "LayerNorm"
+  ]
+ ],
+ "function_types": {
+  "Conv2d": {
+   "uses": 1,
+   "ops": 1,
+   "inputs": 3
+  },
+  "PositionTable": {
+   "uses": 1,
+   "ops": 2,
+   "inputs": 1
+  },
+  "ResidualAdd": {
+   "uses": 1,
+   "ops": 10,
+   "inputs": 2
+  },
+  "LayerNorm": {
+   "uses": 5,
+   "ops": 1,
+   "inputs": 3
+  },
+  "Linear_bias": {
+   "uses": 12,
+   "ops": 3,
+   "inputs": 3
+  },
+  "MatMul_QKt": {
+   "uses": 2,
+   "ops": 27,
+   "inputs": 2
+  },
+  "Softmax": {
+   "uses": 2,
+   "ops": 3,
+   "inputs": 1
+  },
+  "MatMul_PV": {
+   "uses": 2,
+   "ops": 26,
+   "inputs": 2
+  },
+  "ResidualAdd_2": {
+   "uses": 4,
+   "ops": 1,
+   "inputs": 2
+  },
+  "GELU": {
+   "uses": 2,
+   "ops": 13,
+   "inputs": 1
+  },
+  "SigLIP_Layer": {
+   "uses": 2,
+   "ops": 14,
+   "inputs": 17
+  }
+ },
+ "view_pruned": {
+  "glue": 26,
+  "const": 35,
+  "param": 5
+ },
+ "view_arranged": {
+  "boundary_glue": 0,
+  "merged_inputs": 0,
+  "merged_types": {
+   "ResidualAdd_2": "ResidualAdd"
+  },
+  "folded_tables": 0
+ },
+ "view_unwrapped": {
+  "Conv2d": [
+   "Conv"
+  ],
+  "PositionTable": [
+   "Gather"
+  ],
+  "ResidualAdd": [
+   "Add"
+  ],
+  "Linear_bias": [
+   "MatMul",
+   "Add"
+  ],
+  "MatMul_QKt": [
+   "MatMul"
+  ],
+  "MatMul_PV": [
+   "MatMul"
+  ]
+ },
+ "view_tidied": {
+  "fused_linear": 6,
+  "hidden_outputs": [],
+  "attached_constants": 1,
+  "renamed_types": {}
+ },
+ "noweights": "outputs/onnx_float/collapsed/pi05_float_siglip_2layer_noweights.onnx",
+ "verify": {
+  "run_s_traced": 0.3,
+  "run_s_collapsed": 0.4,
+  "image_features": {
+   "max_abs_diff": 0.0,
+   "ref_absmax": 80.60826110839844,
+   "exact": true
+  }
+ }
+}

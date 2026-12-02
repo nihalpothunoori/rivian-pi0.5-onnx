@@ -57,7 +57,7 @@ cp -r src/openpi/models_pytorch/transformers_replace/* .venv/lib/python3.11/site
 .venv/bin/python -c "from transformers.models.siglip import check; assert check.check_whether_transformers_replace_is_installed_correctly(); print('transformers patch OK')"
 
 # ------------------------------------------------------------------ 4. weights
-if ! ( cd weights && sha256sum --quiet -c SHA256SUMS 2>/dev/null ); then
+if ! ( cd weights && sha256sum --quiet -c SHA256SUMS >/dev/null 2>&1 ); then
     if [ -n "${WEIGHTS_FILE:-}" ]; then
         say "copying $WEIGHTS_FILE -> weights/model.safetensors"
         cp "$WEIGHTS_FILE" weights/model.safetensors

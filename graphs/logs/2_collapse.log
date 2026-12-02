@@ -1,0 +1,50 @@
+2026-12-02 08:23:29,175 INFO collapse_traced_onnx: folded 0 Identity nodes
+2026-12-02 08:23:31,132 INFO collapse_traced_onnx: concrete shapes for 191 tensors from an onnxruntime run of the flat model
+2026-12-02 08:23:31,203 INFO collapse_traced_onnx: folded 5 no-op Cast nodes
+2026-12-02 08:23:31,204 INFO collapse_traced_onnx: 186 nodes: 62 semantic, 30 layout glue, 94 constant-only
+2026-12-02 08:23:31,431 INFO collapse_traced_onnx: top level: 6 boxes; 11 function types; 101 ops inside functions
+2026-12-02 08:23:31,562 INFO collapse_traced_onnx: viewer file: dropped {'glue': 26, 'const': 35, 'param': 5}
+2026-12-02 08:23:31,568 INFO collapse_traced_onnx: viewer file: arranged {'boundary_glue': 0, 'merged_inputs': 0, 'merged_types': {'ResidualAdd_2': 'ResidualAdd'}, 'folded_tables': 0}
+2026-12-02 08:23:31,569 INFO collapse_traced_onnx: viewer file: unwrapped {'Conv2d': ['Conv'], 'PositionTable': ['Gather'], 'ResidualAdd': ['Add'], 'Linear_bias': ['MatMul', 'Add'], 'MatMul_QKt': ['MatMul'], 'MatMul_PV': ['MatMul']}
+2026-12-02 08:23:31,570 INFO collapse_traced_onnx: viewer file: tidied {'fused_linear': 6, 'hidden_outputs': [], 'attached_constants': 1, 'renamed_types': {}}
+2026-12-02 08:23:31,571 INFO collapse_traced_onnx: wrote outputs/onnx_float/collapsed/pi05_float_siglip_2layer_noweights.onnx (23.2 KB)
+2026-12-02 08:23:32,323 INFO collapse_traced_onnx: wrote outputs/onnx_float/collapsed/pi05_float_siglip_2layer.onnx (125.9 MB)
+2026-12-02 08:23:33,264 INFO collapse_traced_onnx: verify: worst max_abs_diff 0; {"run_s_traced": 0.3, "run_s_collapsed": 0.4, "image_features": {"max_abs_diff": 0.0, "ref_absmax": 80.60826110839844, "exact": true}}
+Conv2d                 vision_tower/vision_model/embeddings/patch_embedding
+PositionTable          vision_tower/vision_model/embeddings/position_embedding
+ResidualAdd            vision_tower/vision_model/embeddings/AddPositionEmbedding
+SigLIP_Layer           vision_tower/vision_model/encoder/layers.0
+SigLIP_Layer           vision_tower/vision_model/encoder/layers.1
+LayerNorm              vision_tower/vision_model/post_layernorm
+2026-12-02 08:23:33,744 INFO collapse_traced_onnx: folded 0 Identity nodes
+2026-12-02 08:23:36,419 INFO collapse_traced_onnx: concrete shapes for 1431 tensors from an onnxruntime run of the flat model
+2026-12-02 08:23:36,874 INFO collapse_traced_onnx: folded 58 no-op Cast nodes
+2026-12-02 08:23:36,876 INFO collapse_traced_onnx: 1373 nodes: 324 semantic, 124 layout glue, 925 constant-only
+2026-12-02 08:23:36,981 INFO collapse_traced_onnx: top level: 20 boxes; 31 function types; 768 ops inside functions
+2026-12-02 08:23:36,990 INFO collapse_traced_onnx: viewer file: dropped {'glue': 201, 'param': 68, 'const': 307}
+2026-12-02 08:23:37,014 INFO collapse_traced_onnx: viewer file: arranged {'boundary_glue': 3, 'merged_inputs': 1, 'merged_types': {'RoPE_2': 'RoPE'}, 'folded_tables': 2}
+2026-12-02 08:23:37,018 INFO collapse_traced_onnx: viewer file: unwrapped {'Linear_bias': ['MatMul', 'Add'], 'Embedding': ['Gather'], 'Linear': ['MatMul'], 'MatMul_QKt': ['MatMul'], 'MatMul_PV': ['MatMul'], 'ResidualAdd': ['Add'], 'GeGLUProduct': ['Mul'], 'Linear_gemm': ['Gemm'], 'ConcatKVCache': ['Concat'], 'ConcatKVCache_2': ['Concat'], 'MatMul_PV_2': ['MatMul'], 'GatedResidualAdd': ['Mul', 'Add'], 'EulerStep': ['Mul', 'Add']}
+2026-12-02 08:23:37,021 INFO collapse_traced_onnx: viewer file: tidied {'fused_linear': 5, 'hidden_outputs': ['kv_cache_layer0_key', 'kv_cache_layer0_value', 'kv_cache_layer1_key', 'kv_cache_layer1_value', 'prefix_hidden_final_unused', 'x_t', 'adarms_cond', 'v_t'], 'attached_constants': 0, 'renamed_types': {'Linear_bias_2': 'Linear'}}
+2026-12-02 08:23:37,024 INFO collapse_traced_onnx: wrote outputs/onnx_float/collapsed/pi05_float_gemma_expert_2layer_noweights.onnx (117.9 KB)
+2026-12-02 08:23:52,123 INFO collapse_traced_onnx: wrote outputs/onnx_float/collapsed/pi05_float_gemma_expert_2layer.onnx (3207.2 MB)
+2026-12-02 08:24:03,579 INFO collapse_traced_onnx: verify: worst max_abs_diff 0; {"run_s_traced": 5.3, "run_s_collapsed": 5.9, "kv_cache_layer0_key": {"max_abs_diff": 0.0, "ref_absmax": 14.752803802490234, "exact": true}, "kv_cache_layer0_value": {"max_abs_diff": 0.0, "ref_absmax": 20.71697998046875, "exact": true}, "kv_cache_layer1_key": {"max_abs_diff": 0.0, "ref_absmax": 31.023353576660156, "exact": true}, "kv_cache_layer1_value": {"max_abs_diff": 0.0, "ref_absmax": 31.710739135742188, "exact": true}, "prefix_hidden_final_unused": {"max_abs_diff": 0.0, "ref_absmax": 32.8741340637207, "exact": true}, "x_t": {"max_abs_diff": 0.0, "ref_absmax": 3.3156211376190186, "exact": true}, "adarms_cond": {"max_abs_diff": 0.0, "ref_absmax": 1.4370994567871094, "exact": true}, "v_t": {"max_abs_diff": 0.0, "ref_absmax": 11.140375137329102, "exact": true}, "x_next": {"max_abs_diff": 0.0, "ref_absmax": 1.9230742454528809, "exact": true}}
+Linear_bias            prefix_embed/image_projector/linear
+BuildPrefixMask        prefix_embed/BuildPrefixMask
+Linear_bias            prefix_embed/image_projector/linear_1
+Linear_bias            prefix_embed/image_projector/linear_2
+Embedding              prefix_embed/language_embed
+ScaleAndConcatTokens   prefix_embed/ScaleAndConcatTokens
+RoPETable              vlm_prefill/rotary_emb
+VLM_Layer              vlm_prefill/layers.0
+BuildExpertMask        BuildExpertMask
+VLM_Layer              vlm_prefill/layers.1
+RMSNorm                vlm_prefill/norm
+NoiseToState           noise_to_state
+TimeMLP                suffix_embed/TimeMLP
+Linear_bias            suffix_embed/action_in_proj
+RoPETable              expert_denoise/rotary_emb
+Expert_Layer           expert_denoise/layers.0
+Expert_Layer           expert_denoise/layers.1
+AdaRMSNorm_nogate      expert_denoise/norm
+Linear_bias_2          action_out_proj
+EulerStep              euler

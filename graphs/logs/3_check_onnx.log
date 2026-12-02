@@ -1,0 +1,90 @@
+
+================ pi05_float_siglip_2layer.onnx
+
+  Randomly generated input (seed 0):
+    pixel_values                       float32  [1, 3, 224, 224]   first values [ 0.1257, -0.1321,  0.6404,  0.1049]
+
+  ONNX round 1 output:
+    image_features                     float32  [1, 256, 1152]     first values [ 0.3233,  0.8328, -0.0515, 12.9504]
+
+  ONNX round 2 output (same input again):
+    image_features                     float32  [1, 256, 1152]     first values [ 0.3233,  0.8328, -0.0515, 12.9504]
+
+  ONNX round 1 vs ONNX round 2:
+    image_features                     SAME (bit-identical)
+
+  PyTorch 2-layer model output (same input):
+    image_features                     float32  [1, 256, 1152]     first values [ 0.3233,  0.8328, -0.0515, 12.9504]
+
+  ONNX vs PyTorch:
+    image_features                     SAME to float rounding (largest difference 3.8e-05 on values up to 80.6)
+
+================ pi05_float_gemma_expert_2layer.onnx
+
+  Randomly generated input (seed 0):
+    siglip_features_base_0_rgb         float32  [1, 256, 1152]     first values [ 0.1257, -0.1321,  0.6404,  0.1049]
+    siglip_features_left_wrist_0_rgb   float32  [1, 256, 1152]     first values [-2.6071, -1.4856,  0.2464,  1.4959]
+    siglip_features_right_wrist_0_rgb  float32  [1, 256, 1152]     first values [-1.6347, -1.1758, -0.535 ,  1.088 ]
+    image_masks                        bool     [1, 3]             first values [ True,  True,  True]
+    lang_tokens                        int64    [1, 200]           first values [477, 850, 630, 535]
+    lang_mask                          bool     [1, 200]           first values [ True,  True,  True,  True]
+    noise                              float32  [1, 10, 32]        first values [ 0.2348,  0.4328, -0.4033, -0.3181]
+    x_t_in                             float32  [1, 10, 32]        first values [ 1.502 , -1.6922, -1.7499,  1.2625]
+    step_index                         int64    [1]                first values [3]
+
+  ONNX round 1 output:
+    kv_cache_layer0_key                float32  [1, 1, 968, 256]   first values [ 2.1523, -3.3132, -1.2994,  3.3231]
+    kv_cache_layer0_value              float32  [1, 1, 968, 256]   first values [-5.2245,  8.3684, -5.759 ,  1.0552]
+    kv_cache_layer1_key                float32  [1, 1, 968, 256]   first values [ 3.2354, -2.9399, -3.2845, -1.7459]
+    kv_cache_layer1_value              float32  [1, 1, 968, 256]   first values [ 8.2119, -5.3125,  4.1958, -8.1612]
+    prefix_hidden_final_unused         float32  [1, 968, 2048]     first values [ 0.7149,  0.3463, -3.5616,  2.5827]
+    x_t                                float32  [1, 10, 32]        first values [ 1.502 , -1.6922, -1.7499,  1.2625]
+    adarms_cond                        float32  [1, 1024]          first values [-0.0086, -0.0057, -0.0043, -0.0018]
+    v_t                                float32  [1, 10, 32]        first values [ 5.3438, -5.5125, -6.0259,  3.9792]
+    x_next                             float32  [1, 10, 32]        first values [ 0.834 , -1.0031, -0.9966,  0.7651]
+
+  ONNX round 2 output (same input again):
+    kv_cache_layer0_key                float32  [1, 1, 968, 256]   first values [ 2.1523, -3.3132, -1.2994,  3.3231]
+    kv_cache_layer0_value              float32  [1, 1, 968, 256]   first values [-5.2245,  8.3684, -5.759 ,  1.0552]
+    kv_cache_layer1_key                float32  [1, 1, 968, 256]   first values [ 3.2354, -2.9399, -3.2845, -1.7459]
+    kv_cache_layer1_value              float32  [1, 1, 968, 256]   first values [ 8.2119, -5.3125,  4.1958, -8.1612]
+    prefix_hidden_final_unused         float32  [1, 968, 2048]     first values [ 0.7149,  0.3463, -3.5616,  2.5827]
+    x_t                                float32  [1, 10, 32]        first values [ 1.502 , -1.6922, -1.7499,  1.2625]
+    adarms_cond                        float32  [1, 1024]          first values [-0.0086, -0.0057, -0.0043, -0.0018]
+    v_t                                float32  [1, 10, 32]        first values [ 5.3438, -5.5125, -6.0259,  3.9792]
+    x_next                             float32  [1, 10, 32]        first values [ 0.834 , -1.0031, -0.9966,  0.7651]
+
+  ONNX round 1 vs ONNX round 2:
+    kv_cache_layer0_key                SAME (bit-identical)
+    kv_cache_layer0_value              SAME (bit-identical)
+    kv_cache_layer1_key                SAME (bit-identical)
+    kv_cache_layer1_value              SAME (bit-identical)
+    prefix_hidden_final_unused         SAME (bit-identical)
+    x_t                                SAME (bit-identical)
+    adarms_cond                        SAME (bit-identical)
+    v_t                                SAME (bit-identical)
+    x_next                             SAME (bit-identical)
+
+  PyTorch 2-layer model output (same input):
+    kv_cache_layer0_key                float32  [1, 1, 968, 256]   first values [ 2.1523, -3.3132, -1.2994,  3.3231]
+    kv_cache_layer0_value              float32  [1, 1, 968, 256]   first values [-5.2245,  8.3684, -5.759 ,  1.0552]
+    kv_cache_layer1_key                float32  [1, 1, 968, 256]   first values [ 3.2354, -2.9399, -3.2845, -1.7459]
+    kv_cache_layer1_value              float32  [1, 1, 968, 256]   first values [ 8.2119, -5.3124,  4.1958, -8.1612]
+    prefix_hidden_final_unused         float32  [1, 968, 2048]     first values [ 0.7149,  0.3463, -3.5616,  2.5827]
+    x_t                                float32  [1, 10, 32]        first values [ 1.502 , -1.6922, -1.7499,  1.2625]
+    adarms_cond                        float32  [1, 1024]          first values [-0.0086, -0.0057, -0.0043, -0.0018]
+    v_t                                float32  [1, 10, 32]        first values [ 5.3438, -5.5125, -6.0259,  3.9792]
+    x_next                             float32  [1, 10, 32]        first values [ 0.834 , -1.0031, -0.9966,  0.7651]
+
+  ONNX vs PyTorch:
+    kv_cache_layer0_key                SAME to float rounding (largest difference 5.7e-06 on values up to 14.8)
+    kv_cache_layer0_value              SAME to float rounding (largest difference 6.7e-06 on values up to 20.7)
+    kv_cache_layer1_key                SAME to float rounding (largest difference 1.3e-04 on values up to 31)
+    kv_cache_layer1_value              SAME to float rounding (largest difference 2.8e-04 on values up to 31.7)
+    prefix_hidden_final_unused         SAME to float rounding (largest difference 2.0e-04 on values up to 32.9)
+    x_t                                SAME (bit-identical)
+    adarms_cond                        SAME to float rounding (largest difference 1.6e-07 on values up to 0.607)
+    v_t                                SAME to float rounding (largest difference 1.1e-05 on values up to 11.2)
+    x_next                             SAME to float rounding (largest difference 1.4e-06 on values up to 1.67)
+
+PASS: ONNX twice gives the same output, and it matches the 2-layer PyTorch model

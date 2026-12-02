@@ -1,0 +1,366 @@
+{
+ "src": "outputs/onnx_float/traced/pi05_float_gemma_expert_2layer.onnx",
+ "top_level_boxes": [
+  [
+   "prefix_embed/image_projector/linear",
+   "Linear_bias"
+  ],
+  [
+   "prefix_embed/BuildPrefixMask",
+   "BuildPrefixMask"
+  ],
+  [
+   "prefix_embed/image_projector/linear_1",
+   "Linear_bias"
+  ],
+  [
+   "prefix_embed/image_projector/linear_2",
+   "Linear_bias"
+  ],
+  [
+   "prefix_embed/language_embed",
+   "Embedding"
+  ],
+  [
+   "prefix_embed/ScaleAndConcatTokens",
+   "ScaleAndConcatTokens"
+  ],
+  [
+   "vlm_prefill/rotary_emb",
+   "RoPETable"
+  ],
+  [
+   "vlm_prefill/layers.0",
+   "VLM_Layer"
+  ],
+  [
+   "BuildExpertMask",
+   "BuildExpertMask"
+  ],
+  [
+   "vlm_prefill/layers.1",
+   "VLM_Layer"
+  ],
+  [
+   "vlm_prefill/norm",
+   "RMSNorm"
+  ],
+  [
+   "noise_to_state",
+   "NoiseToState"
+  ],
+  [
+   "suffix_embed/TimeMLP",
+   "TimeMLP"
+  ],
+  [
+   "suffix_embed/action_in_proj",
+   "Linear_bias"
+  ],
+  [
+   "expert_denoise/rotary_emb",
+   "RoPETable"
+  ],
+  [
+   "expert_denoise/layers.0",
+   "Expert_Layer"
+  ],
+  [
+   "expert_denoise/layers.1",
+   "Expert_Layer"
+  ],
+  [
+   "expert_denoise/norm",
+   "AdaRMSNorm_nogate"
+  ],
+  [
+   "action_out_proj",
+   "Linear_bias_2"
+  ],
+  [
+   "euler",
+   "EulerStep"
+  ]
+ ],
+ "function_types": {
+  "Linear_bias": {
+   "uses": 4,
+   "ops": 3,
+   "inputs": 3
+  },
+  "BuildPrefixMask": {
+   "uses": 1,
+   "ops": 104,
+   "inputs": 2
+  },
+  "Embedding": {
+   "uses": 1,
+   "ops": 1,
+   "inputs": 2
+  },
+  "ScaleAndConcatTokens": {
+   "uses": 1,
+   "ops": 3,
+   "inputs": 4
+  },
+  "RoPETable": {
+   "uses": 2,
+   "ops": 32,
+   "inputs": 1
+  },
+  "RMSNorm": {
+   "uses": 5,
+   "ops": 12,
+   "inputs": 2
+  },
+  "Linear": {
+   "uses": 28,
+   "ops": 2,
+   "inputs": 2
+  },
+  "RoPE": {
+   "uses": 2,
+   "ops": 121,
+   "inputs": 4
+  },
+  "MatMul_QKt": {
+   "uses": 4,
+   "ops": 1,
+   "inputs": 2
+  },
+  "Softmax": {
+   "uses": 4,
+   "ops": 17,
+   "inputs": 2
+  },
+  "MatMul_PV": {
+   "uses": 2,
+   "ops": 63,
+   "inputs": 2
+  },
+  "ResidualAdd": {
+   "uses": 4,
+   "ops": 1,
+   "inputs": 2
+  },
+  "GELU": {
+   "uses": 4,
+   "ops": 13,
+   "inputs": 1
+  },
+  "GeGLUProduct": {
+   "uses": 4,
+   "ops": 1,
+   "inputs": 2
+  },
+  "VLM_Layer": {
+   "uses": 2,
+   "ops": 17,
+   "inputs": 13
+  },
+  "BuildExpertMask": {
+   "uses": 1,
+   "ops": 45,
+   "inputs": 2
+  },
+  "NoiseToState": {
+   "uses": 1,
+   "ops": 5,
+   "inputs": 3
+  },
+  "Linear_gemm": {
+   "uses": 2,
+   "ops": 1,
+   "inputs": 3
+  },
+  "TimestepSinusoid": {
+   "uses": 1,
+   "ops": 29,
+   "inputs": 1
+  },
+  "SiLU": {
+   "uses": 2,
+   "ops": 2,
+   "inputs": 1
+  },
+  "TimeMLP": {
+   "uses": 1,
+   "ops": 5,
+   "inputs": 5
+  },
+  "AdaRMSNorm": {
+   "uses": 4,
+   "ops": 33,
+   "inputs": 4
+  },
+  "RoPE_2": {
+   "uses": 2,
+   "ops": 82,
+   "inputs": 4
+  },
+  "ConcatKVCache": {
+   "uses": 2,
+   "ops": 40,
+   "inputs": 2
+  },
+  "ConcatKVCache_2": {
+   "uses": 2,
+   "ops": 54,
+   "inputs": 2
+  },
+  "MatMul_PV_2": {
+   "uses": 2,
+   "ops": 13,
+   "inputs": 2
+  },
+  "GatedResidualAdd": {
+   "uses": 4,
+   "ops": 2,
+   "inputs": 3
+  },
+  "Expert_Layer": {
+   "uses": 2,
+   "ops": 19,
+   "inputs": 18
+  },
+  "AdaRMSNorm_nogate": {
+   "uses": 1,
+   "ops": 30,
+   "inputs": 4
+  },
+  "Linear_bias_2": {
+   "uses": 1,
+   "ops": 15,
+   "inputs": 3
+  },
+  "EulerStep": {
+   "uses": 1,
+   "ops": 2,
+   "inputs": 3
+  }
+ },
+ "view_pruned": {
+  "glue": 201,
+  "param": 68,
+  "const": 307
+ },
+ "view_arranged": {
+  "boundary_glue": 3,
+  "merged_inputs": 1,
+  "merged_types": {
+   "RoPE_2": "RoPE"
+  },
+  "folded_tables": 2
+ },
+ "view_unwrapped": {
+  "Linear_bias": [
+   "MatMul",
+   "Add"
+  ],
+  "Embedding": [
+   "Gather"
+  ],
+  "Linear": [
+   "MatMul"
+  ],
+  "MatMul_QKt": [
+   "MatMul"
+  ],
+  "MatMul_PV": [
+   "MatMul"
+  ],
+  "ResidualAdd": [
+   "Add"
+  ],
+  "GeGLUProduct": [
+   "Mul"
+  ],
+  "Linear_gemm": [
+   "Gemm"
+  ],
+  "ConcatKVCache": [
+   "Concat"
+  ],
+  "ConcatKVCache_2": [
+   "Concat"
+  ],
+  "MatMul_PV_2": [
+   "MatMul"
+  ],
+  "GatedResidualAdd": [
+   "Mul",
+   "Add"
+  ],
+  "EulerStep": [
+   "Mul",
+   "Add"
+  ]
+ },
+ "view_tidied": {
+  "fused_linear": 5,
+  "hidden_outputs": [
+   "kv_cache_layer0_key",
+   "kv_cache_layer0_value",
+   "kv_cache_layer1_key",
+   "kv_cache_layer1_value",
+   "prefix_hidden_final_unused",
+   "x_t",
+   "adarms_cond",
+   "v_t"
+  ],
+  "attached_constants": 0,
+  "renamed_types": {
+   "Linear_bias_2": "Linear"
+  }
+ },
+ "noweights": "outputs/onnx_float/collapsed/pi05_float_gemma_expert_2layer_noweights.onnx",
+ "verify": {
+  "run_s_traced": 5.3,
+  "run_s_collapsed": 5.9,
+  "kv_cache_layer0_key": {
+   "max_abs_diff": 0.0,
+   "ref_absmax": 14.752803802490234,
+   "exact": true
+  },
+  "kv_cache_layer0_value": {
+   "max_abs_diff": 0.0,
+   "ref_absmax": 20.71697998046875,
+   "exact": true
+  },
+  "kv_cache_layer1_key": {
+   "max_abs_diff": 0.0,
+   "ref_absmax": 31.023353576660156,
+   "exact": true
+  },
+  "kv_cache_layer1_value": {
+   "max_abs_diff": 0.0,
+   "ref_absmax": 31.710739135742188,
+   "exact": true
+  },
+  "prefix_hidden_final_unused": {
+   "max_abs_diff": 0.0,
+   "ref_absmax": 32.8741340637207,
+   "exact": true
+  },
+  "x_t": {
+   "max_abs_diff": 0.0,
+   "ref_absmax": 3.3156211376190186,
+   "exact": true
+  },
+  "adarms_cond": {
+   "max_abs_diff": 0.0,
+   "ref_absmax": 1.4370994567871094,
+   "exact": true
+  },
+  "v_t": {
+   "max_abs_diff": 0.0,
+   "ref_absmax": 11.140375137329102,
+   "exact": true
+  },
+  "x_next": {
+   "max_abs_diff": 0.0,
+   "ref_absmax": 1.9230742454528809,
+   "exact": true
+  }
+ }
+}

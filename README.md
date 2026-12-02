@@ -51,6 +51,7 @@ that folder's README). It then copies openpi's patched Gemma / SigLIP / PaliGemm
 | file | what it does | output |
 |---|---|---|
 | `setup.sh` | uv → Python 3.11.16 venv with `requirements.txt` → openpi code → transformers patch → weights + sha256 check | `.venv/`, `src/openpi/`, `weights/model.safetensors` |
+| `scripts/get_checkpoint.sh` | run by `setup.sh` when the weights are missing: downloads openpi's public JAX checkpoint and converts it to PyTorch with openpi's own script (see [Weights](#weights)) | `weights/model.safetensors` |
 | `reproduce.sh` | runs `setup.sh`, then the 3 stages below, then compares every graph file with `expected/SHA256SUMS` | `outputs/onnx_float/` |
 | `scripts/float_common.py` | shared helper: loads the checkpoint into `PI0Pytorch` in fp32, cuts each stack to layers 0–1, makes the seeded example inputs | – |
 | `scripts/export_float_onnx.py` | stage 1. Runs the model and records every op with `torch.onnx.export`. Checks the trace in onnxruntime against PyTorch. | `traced/*.onnx`, `traced/export_summary.json`, `logs/1_export.log` |
@@ -66,27 +67,44 @@ Each stage can run alone after setup:
 .venv/bin/python scripts/check_onnx.py --seed 3        # parity on a different random input
 ```
 
-## Output files (`outputs/onnx_float/`)
+## Where the ONNX files are
 
-| file | use it for |
+### In the repo: `graphs/` (committed, no setup needed)
+
+| file | what it is |
 |---|---|
-| `collapsed/pi05_float_gemma_expert_2layer_noweights.onnx` | **the main graph to look at**: VLM prefill, action expert, Euler step |
-| `collapsed/pi05_float_siglip_2layer_noweights.onnx` | the vision tower graph to look at |
-| `collapsed/pi05_float_gemma_expert_2layer.onnx` + `.onnx.data` | the runnable collapsed graph (weights in `.onnx.data`, keep the two files together) |
-| `collapsed/pi05_float_siglip_2layer.onnx` | the runnable collapsed vision graph |
+| `graphs/pi05_float_gemma_expert_2layer_noweights.onnx` | **the main graph to look at**: VLM prefill, action expert, Euler step |
+| `graphs/pi05_float_siglip_2layer_noweights.onnx` | the vision tower graph to look at |
+| `graphs/pi05_float_gemma_expert_2layer.onnx` | the runnable gemma graph's structure. Its weights live in `.onnx.data` (3.2 GB), which is built by `reproduce.sh` and is not in git. |
+| `graphs/logs/3_check_onnx.log` | the full printout of the last parity check, inputs included |
+| `graphs/logs/1_export.log`, `2_collapse.log` | the stage 1 and stage 2 logs of that run |
+| `graphs/export_summary.json`, `graphs/*_collapse_report.json` | per-output differences: trace vs PyTorch, and collapsed vs trace |
+
+These are the files from the fresh-clone test run. Their checksums match `expected/SHA256SUMS`.
+
+### Built by `./reproduce.sh`: `outputs/onnx_float/` (gitignored)
+
+The files with weights are too big for GitHub (over 100 MB), so `reproduce.sh` builds them here.
+
+| file | what it is |
+|---|---|
+| `collapsed/pi05_float_gemma_expert_2layer.onnx` + `.onnx.data` | runnable collapsed gemma graph (keep the two files together) |
+| `collapsed/pi05_float_siglip_2layer.onnx` | runnable collapsed vision graph (126 MB, weights inline) |
+| `collapsed/*_noweights.onnx` | the viewer files, identical to the ones in `graphs/` |
 | `traced/*.onnx` (+ `.onnx.data`) | the raw flat trace straight out of PyTorch, also runnable |
-| `logs/3_check_onnx.log` | the full printout of the parity check, inputs included |
-| `SHA256SUMS` | checksums of this run's 8 graph files (compared with `expected/SHA256SUMS`) |
+| `logs/` | this run's stage logs |
+| `SHA256SUMS` | checksums of this run's 8 graph files, compared with `expected/SHA256SUMS` |
 
 `GRAPHS.md` explains what is inside the graphs: inputs, outputs, every box type, and how the viewer file was tidied.
 
 ## Looking at the graphs
 
-Open a `*_noweights.onnx` file in [netron.app](https://netron.app): drag the file onto the page. The page runs in
-the browser and does not upload the file. Double-click a box (`VLM_Layer`, `Expert_Layer`, `RMSNorm`…) to open it
-into its ops. To run Netron locally instead: `uvx netron outputs/onnx_float/collapsed/pi05_float_gemma_expert_2layer_noweights.onnx`.
+Open `graphs/pi05_float_gemma_expert_2layer_noweights.onnx` in [netron.app](https://netron.app): drag the file onto
+the page. The page runs in the browser and does not upload the file. Double-click a box (`VLM_Layer`,
+`Expert_Layer`, `RMSNorm`…) to open it into its ops. To run Netron locally instead:
+`uvx netron graphs/pi05_float_gemma_expert_2layer_noweights.onnx`.
 
-Open the runnable `.onnx` files only to inspect the real weights. The gemma one is large and slow in a browser.
+Open the runnable files under `outputs/` only to inspect the real weights. The gemma one is large and slow in a browser.
 
 ## What is checked, and the numbers to expect
 
@@ -108,9 +126,10 @@ The graphs have no random op. The flow-matching `noise` is a graph input, so the
 setup.sh, reproduce.sh   the two entry points
 requirements.txt         44 packages pinned to exact versions (torch 2.7.1, transformers 4.53.2, onnx 1.17.0, onnxruntime 1.31.1)
 .python-version          3.11.16
-scripts/                 the three stages + float_common.py
+scripts/                 the three stages, float_common.py, get_checkpoint.sh
 openpi_excerpts/         two jax-free excerpts of openpi modules (copied into src/openpi/ by setup.sh)
-weights/                 config.json, SHA256SUMS; model.safetensors is downloaded here
+graphs/                  the committed ONNX graphs (viewer files, gemma graph structure) + logs of the last run
+weights/                 config.json, SHA256SUMS; scripts/get_checkpoint.sh writes model.safetensors here
 expected/SHA256SUMS      reference checksums of the 8 graph files
 GRAPHS.md                what the graphs contain
 src/openpi/              (created by setup.sh, gitignored) openpi's PyTorch model code
