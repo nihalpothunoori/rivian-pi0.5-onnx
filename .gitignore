@@ -1,0 +1,7 @@
+.venv/
+.tools/
+outputs/
+src/
+weights/model.safetensors
+weights/tmp*/
+__pycache__/
