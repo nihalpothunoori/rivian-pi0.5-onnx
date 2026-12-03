@@ -1433,7 +1433,9 @@ def dedupe_functions(model) -> dict:
 
 
 def _level_order(nodes: list) -> list:
-    """Nodes by depth from the inputs; q, k, v first within a depth, then the order they had."""
+    """Nodes by depth from the inputs; q, k, v first within a depth, then the order they had. A side branch that is
+    ready two or more levels before the op that joins it (the V projection, the V cache concat) is listed right
+    before that op, which keeps it out of the main path in the viewer's layout."""
     prod = {o: n for n in nodes for o in n.output}
     pos = {id(n): i for i, n in enumerate(nodes)}
     depth: dict = {}
@@ -1446,23 +1448,25 @@ def _level_order(nodes: list) -> list:
     live = [n for n in nodes if n.op_type != "Constant"]
     for n in live:
         d(n)
-    by_type = collections.defaultdict(list)
-    for n in live:
-        if n.domain == DOMAIN:
-            by_type[re.sub(r"_\d+$", "", n.op_type)].append(n)
-    for group in by_type.values():   # two boxes of one type a level apart (the K and V cache concat) sit together
-        deep = max(depth[id(n)] for n in group)
-        for n in group:
-            users = [depth[id(m)] for m in live if any(o in m.input for o in n.output)]
-            if depth[id(n)] == deep - 1 and all(u > deep for u in users):
-                depth[id(n)] = deep
+    users = {id(n): [m for m in live if any(o in m.input for o in n.output)] for n in live}
+    late: dict = {}
+
+    def latest(n) -> int:
+        if id(n) not in late:
+            late[id(n)] = min((latest(m) - 1 for m in users[id(n)]), default=depth[id(n)])
+        return late[id(n)]
 
     def rank(n) -> int:
         m = _QKV.search(n.name)
         return "qkv".index(m.group(1)) if m else 3
 
+    by_level = sorted(live, key=lambda n: (depth[id(n)], rank(n), pos[id(n)]))
+    order = [n for n in by_level if latest(n) - depth[id(n)] < 2]
+    for n in reversed([n for n in by_level if latest(n) - depth[id(n)] >= 2]):
+        order.insert(min(i for i, m in enumerate(order) if any(m is u for u in users[id(n)])), n)
+
     out, placed = [], set()
-    for n in sorted(live, key=lambda n: (depth[id(n)], rank(n), pos[id(n)])):
+    for n in order:
         for t in n.input:
             c = prod.get(t)
             if c is not None and c.op_type == "Constant" and id(c) not in placed:

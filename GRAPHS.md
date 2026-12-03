@@ -67,8 +67,10 @@ residual `Mul` + `Add`, the Euler step `Mul` + `Add`. The viewer file is not exe
 
 The viewer file is also arranged for reading (`--no-arrange` keeps the trace order):
 
-* A layer body is listed by depth from its inputs, q / k / v first: norm, projections, RoPE, cache concat, Q.K^T,
-  softmax, P.V, o_proj, residual, norm, MLP, residual.
+* A layer body is listed by depth from its inputs, q / k first: norm, projections, RoPE, K cache concat, Q.K^T,
+  softmax, P.V, o_proj, residual, norm, MLP, residual. The V branch (the V projection and the V cache concat) is
+  ready several levels before P.V needs it, so it is listed right before P.V. Netron then draws it as its own
+  column instead of threading it through the q / k path.
 * A box lists the tensor it transforms first, then its other activations and its weights in the order the body
   uses them. The names Netron draws are `hidden_in`, `position_ids`, `attn_mask`, `adarms_cond`,
   `kv_cache_layerN_key` / `_value` on the way in and `hidden_out`, `k_cache`, `v_cache` on the way out.
@@ -97,16 +99,16 @@ BuildExpertMask, TimeMLP, NoiseToState -> Gemm (action_in_proj) -> Expert_Layer 
 A `VLM_Layer(hidden_in, position_ids, attn_mask)` opens into 17 ops:
 
 ```
-RMSNorm -> MatMul q_proj, k_proj, v_proj -> RoPE -> MatMul (Q.K^T) -> Softmax -> MatMul (P.V) -> MatMul o_proj -> Add
--> RMSNorm -> MatMul gate_proj, up_proj -> GELU -> Mul -> MatMul down_proj -> Add
+RMSNorm -> MatMul q_proj, k_proj -> RoPE -> MatMul (Q.K^T) -> Softmax -> MatMul v_proj -> MatMul (P.V)
+-> MatMul o_proj -> Add -> RMSNorm -> MatMul gate_proj, up_proj -> GELU -> Mul -> MatMul down_proj -> Add
 ```
 
-An `Expert_Layer(hidden_in, adarms_cond, position_ids, kv_cache_layerN_key, kv_cache_layerN_value, attn_mask)`
+An `Expert_Layer(hidden_in, adarms_cond, position_ids, kv_cache_layerN_key, attn_mask, kv_cache_layerN_value)`
 opens into 21 ops:
 
 ```
-AdaRMSNorm -> MatMul q_proj, k_proj, v_proj -> RoPE -> Concat (K cache), Concat (V cache) -> MatMul (Q.K^T) -> Softmax
--> MatMul (P.V) -> MatMul o_proj -> Mul (gate) -> Add -> AdaRMSNorm -> MatMul gate_proj, up_proj -> GELU -> Mul
+AdaRMSNorm -> MatMul q_proj, k_proj -> RoPE -> Concat (K cache) -> MatMul (Q.K^T) -> Softmax -> MatMul v_proj
+-> Concat (V cache) -> MatMul (P.V) -> MatMul o_proj -> Mul (gate) -> Add -> AdaRMSNorm -> MatMul gate_proj, up_proj -> GELU -> Mul
 -> MatMul down_proj -> Mul (gate) -> Add
 ```
 
@@ -114,7 +116,7 @@ Top level of the SigLIP viewer graph (6 nodes): `Conv -> Gather (position table)
 LayerNorm`. A `SigLIP_Layer` opens into 14 ops:
 
 ```
-LayerNorm -> Gemm q_proj, k_proj, v_proj -> MatMul (Q.K^T) -> Softmax -> MatMul (P.V) -> Gemm out_proj -> Add
+LayerNorm -> Gemm q_proj, k_proj -> MatMul (Q.K^T) -> Softmax -> Gemm v_proj -> MatMul (P.V) -> Gemm out_proj -> Add
 -> LayerNorm -> Gemm fc1 -> GELU -> Gemm fc2 -> Add
 ```
 
