@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Everything the build needs, on a Linux x86_64 machine that has only bash, curl, git and tar.
+# Everything the build needs, on a Linux x86_64 machine that has only bash, curl and tar.
 # reproduce.sh runs this for you. Safe to re-run: finished steps are skipped. Nothing is written outside this folder.
 #
 #   1. micromamba (sha256-checked)  -> .tools/micromamba       from github.com
@@ -22,7 +22,6 @@ MAMBA_SHA256=701f39c06f8e6a670a0e186c8479b9e5c0502a2f0cda6cef65d83bdd2875e8bd
 UV_VERSION=0.12.18
 UV_SHA256=89eadd7c76fc063887959510d5ba0ab1264dfd5f1143b925ddb73021a40acf16
 PYTHON_VERSION="$(cat .python-version)"
-OPENPI_REPO=https://github.com/Physical-Intelligence/openpi.git
 OPENPI_COMMIT=215abfb217dbac7d5f1273282331b9b1866c0479
 WEIGHTS_URL=https://huggingface.co/lerobot/pi05_libero_base/resolve/5fcf06fc42b6717e22ab885fd381a096574b12c7/model.safetensors
 WEIGHTS_BYTES=14467165872
@@ -40,10 +39,14 @@ retry() {
 free_gb() { df -Pk "$1" | awk 'NR==2 {print int($4 / 1048576)}'; }
 
 [ "$(uname -s) $(uname -m)" = "Linux x86_64" ] || die "this build needs Linux x86_64 (this machine is $(uname -s) $(uname -m))"
-missing=""
-for tool in curl git tar sha256sum; do command -v "$tool" >/dev/null || missing="$missing $tool"; done
-[ -z "$missing" ] || die "missing tools:$missing
-  on Ubuntu / Debian:  sudo apt-get update && sudo apt-get install -y curl git tar coreutils ca-certificates"
+need_tools() {
+    local tool missing=""
+    for tool in "$@"; do command -v "$tool" >/dev/null || missing="$missing $tool"; done
+    [ -z "$missing" ] || die "missing tools:$missing
+  Ubuntu / Debian:  sudo apt-get update && sudo apt-get install -y ca-certificates$missing
+  Fedora / RHEL:    sudo dnf install -y$missing"
+}
+need_tools curl tar gzip awk sha256sum
 
 unset PYTHONPATH PYTHONHOME VIRTUAL_ENV UV_PROJECT_ENVIRONMENT
 case "$PACKAGES" in conda | pypi) ;; *) die "PACKAGES must be conda or pypi (got '$PACKAGES')" ;; esac
@@ -69,6 +72,9 @@ install_conda_env() {
     HOME="$MAMBA_ROOT_PREFIX/home" "$MAMBA" create -y -p "$ROOT/.venv" --file conda-linux-64.txt > .cache/conda-install.log 2>&1
 }
 if [ "$PACKAGES" = conda ]; then
+    glibc="$(getconf GNU_LIBC_VERSION 2>/dev/null | awk '{print $2}')"
+    [ -n "$glibc" ] && [ "$(printf '%s\n' 2.28 "$glibc" | sort -V | head -1)" = 2.28 ] \
+        || die "the conda-forge packages need glibc 2.28 or newer (Ubuntu 20.04+, Debian 10+, RHEL 8+); this system has ${glibc:-none}"
     export MAMBA_ROOT_PREFIX="$ROOT/.tools/mamba"
     MAMBA="$ROOT/.tools/micromamba"
     mkdir -p "$MAMBA_ROOT_PREFIX/home" .cache
@@ -142,13 +148,10 @@ if [ ! -f src/openpi/models_pytorch/pi0_pytorch.py ]; then
     tmp="$ROOT/.cache/openpi-code"
     fetch_openpi() {
         rm -rf "$tmp" && mkdir -p "$tmp"
-        git -C "$tmp" init -q
-        git -C "$tmp" remote add origin "$OPENPI_REPO"
-        git -C "$tmp" fetch -q --depth 1 --filter=blob:none origin "$OPENPI_COMMIT"
-        git -C "$tmp" sparse-checkout set --no-cone /src/openpi/models_pytorch/
-        git -C "$tmp" checkout -q FETCH_HEAD
+        curl -fsSL -o "$tmp/openpi.tar.gz" "https://github.com/Physical-Intelligence/openpi/archive/$OPENPI_COMMIT.tar.gz" \
+            && tar -xzf "$tmp/openpi.tar.gz" -C "$tmp" --strip-components=1 --wildcards '*/src/openpi/models_pytorch/*'
     }
-    retry fetch_openpi || die "could not fetch openpi from github.com (git's error is above)"
+    retry fetch_openpi || die "could not fetch openpi's code from github.com (the error is above)"
     mkdir -p src/openpi/models src/openpi/shared
     cp -r "$tmp/src/openpi/models_pytorch" src/openpi/
     cp openpi_excerpts/gemma.py src/openpi/models/gemma.py
@@ -185,6 +188,7 @@ else
         echo "copying $WEIGHTS_FILE"
         cp "$WEIGHTS_FILE" weights/model.safetensors
     elif [ "${WEIGHTS_SOURCE:-}" = "openpi" ]; then
+        need_tools git
         install_uv
         scripts/get_checkpoint.sh
     else

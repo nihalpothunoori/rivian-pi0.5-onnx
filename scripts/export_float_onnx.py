@@ -30,14 +30,19 @@ import collections
 import json
 import logging
 import math
+import os
 from pathlib import Path
 import re
 import shutil
 import sys
 import time
 
-import torch
-from torch import nn
+# One traced constant (the time-embedding frequencies) comes from torch.pow, whose last bit depends on the SIMD
+# kernel PyTorch picks. Pin the kernel so AVX-512 machines write the same bytes as AVX2 ones.
+os.environ.setdefault("ATEN_CPU_CAPABILITY", "avx2")
+
+import torch  # noqa: E402
+from torch import nn  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import float_common as common  # noqa: E402  (model building, example inputs, onnx helpers)

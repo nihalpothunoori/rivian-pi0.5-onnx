@@ -16,9 +16,9 @@ cd rivian-pi0.5-onnx
 ./reproduce.sh        # setup + build + parity checks + checksum compare; exit code 0 = everything passed
 ```
 
-That one command is the whole procedure. It needs a Linux x86_64 machine with `bash`, `curl`, `git` and `tar`,
-26 GB of free disk and 20 GB of free RAM. No Python, GPU, account or token is needed, and nothing is written
-outside this folder.
+That one command is the whole procedure. It needs a Linux x86_64 machine (glibc 2.28 or newer: Ubuntu 20.04+,
+Debian 10+, RHEL 8+) with `bash`, `curl` and `tar`, 26 GB of free disk and 24 GB of free RAM. No Python, GPU,
+account or token is needed, and nothing is written outside this folder.
 
 The first run downloads:
 
@@ -193,11 +193,13 @@ outputs/onnx_float/      (created by reproduce.sh, gitignored) graphs and logs
   export fails or traces a different model.
 * **Exact versions matter for the checksum compare.** A different torch, onnx or transformers changes the graph
   bytes even when all numeric checks pass. Use `conda-linux-64.txt` or the pinned `requirements.txt` only.
-* **Checksums can differ on another CPU family.** A different CPU or math library could flip the last bit of a
-  constant that PyTorch computes during export. The checksum compare would then fail while every numeric check
-  still passes. Trust the numeric checks first. `export_summary.json` and `*_collapse_report.json` are never
-  compared by checksum.
-* **Memory.** Stage 1 holds the full checkpoint in fp32 before slicing it, which needs about 20 GB of RAM. Lower
+* **One constant depends on the CPU kernel.** The time-embedding frequencies (a 512-value float64 constant in
+  the gemma graph) are computed by `torch.pow` during export, and their last bit depends on which SIMD kernel
+  PyTorch picks. `reproduce.sh` and `export_float_onnx.py` pin the kernel to AVX2 (`ATEN_CPU_CAPABILITY=avx2`) so
+  that machines with AVX-512 use the same kernel as the reference run. On a CPU without AVX2, 6 of the 512 values
+  differ in the last bit. The three gemma files that hold the constant then fail the checksum compare while every
+  numeric check still passes. `export_summary.json` and `*_collapse_report.json` are never compared by checksum.
+* **Memory.** Stage 1 holds the full checkpoint in fp32 before slicing it, and the run peaks at about 22 GB of RAM. Lower
   `THREADS` if the machine is small. Thread count does not change the output files.
 * **Two layers, not the full model.** The outputs are not the full model's actions. The structure and the weights
   of layers 0–1 are the real ones (see `GRAPHS.md`, Caveats).

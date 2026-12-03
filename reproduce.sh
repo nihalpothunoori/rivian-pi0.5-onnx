@@ -11,8 +11,8 @@
 #   THREADS=16     torch / onnxruntime CPU threads (default: the core count, at most 16)
 #   plus the setup.sh options: PACKAGES, WEIGHTS_FILE, WEIGHTS_SOURCE
 #
-# Needs: Linux x86_64 with bash, curl, git and tar; network on the first run (github.com, conda-forge,
-# huggingface.co); 26 GB of free disk; 20 GB of free RAM. No GPU, account or token.
+# Needs: Linux x86_64 (glibc 2.28+) with bash, curl and tar; network on the first run (github.com, conda-forge,
+# huggingface.co); 26 GB of free disk; 24 GB of free RAM. No GPU, account or token.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
@@ -22,6 +22,7 @@ THREADS="${THREADS:-$(( CORES < 16 ? CORES : 16 ))}"
 export CUDA_VISIBLE_DEVICES=""
 export TOKENIZERS_PARALLELISM=false
 export PYTHONHASHSEED=0
+export ATEN_CPU_CAPABILITY=avx2
 export XDG_CACHE_HOME="$ROOT/.cache"
 PY="$ROOT/.venv/bin/python"
 OUT=outputs/onnx_float
@@ -39,7 +40,8 @@ if [ "$free" -lt "$need" ]; then
     exit 1
 fi
 ram="$(awk '/MemAvailable/ {print int($2 / 1048576)}' /proc/meminfo)"
-[ "$ram" -ge 20 ] || echo "WARNING: $ram GB of RAM is free; the build needs about 20 GB and may be killed"
+[ "$ram" -ge 24 ] || echo "WARNING: $ram GB of RAM is free; the build peaks at about 22 GB and may be killed"
+grep -qw avx2 /proc/cpuinfo || echo "NOTE: this CPU has no AVX2; the numeric checks still apply, but the checksum compare may differ"
 
 say "setup"
 bash "$ROOT/setup.sh"
@@ -61,12 +63,11 @@ say "3/3 one random input: ONNX twice, then the 2-layer PyTorch model"
 "$PY" scripts/check_onnx.py --threads "$THREADS" 2>&1 | tee "$OUT/logs/3_check_onnx.log" | grep -v WARNING
 
 say "checksums"
-( cd "$OUT" && find . -type f \( -name '*.onnx' -o -name '*.onnx.data' \) -print0 | sort -z | xargs -0 sha256sum ) > "$OUT/SHA256SUMS"
-if diff expected/SHA256SUMS "$OUT/SHA256SUMS" >/dev/null; then
+( cd "$OUT" && LC_ALL=C sha256sum ./collapsed/*.onnx ./collapsed/*.onnx.data ./traced/*.onnx ./traced/*.onnx.data | LC_ALL=C sort -k2 ) > "$OUT/SHA256SUMS"
+if ( cd "$OUT" && sha256sum --quiet -c "$ROOT/expected/SHA256SUMS" ); then
     echo "all $(wc -l < expected/SHA256SUMS) files byte-identical to the reference"
 else
-    echo "MISMATCH against expected/SHA256SUMS (the numeric checks above passed; see 'Known traps' in README.md):"
-    diff expected/SHA256SUMS "$OUT/SHA256SUMS" || true
+    echo "MISMATCH against expected/SHA256SUMS in the files listed above (the numeric checks passed; see 'Known traps' in README.md)"
     exit 1
 fi
 printf '\nPASS: graphs are in %s/collapsed, logs in %s/logs\n' "$OUT" "$OUT"
