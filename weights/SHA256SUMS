@@ -1,2 +1,7 @@
+# Accepted pi0.5 checkpoints. Both hold the same weights and build byte-identical graphs.
+# They differ only in gemma_expert.lm_head.weight, which is not in openpi's checkpoint and is never used.
+#
+# huggingface.co/lerobot/pi05_libero_base @ 5fcf06f (what setup.sh downloads)
+21b8711787c4a75861b02cff6aa81675a3a943d32b435a68262ac4461e476ba4  model.safetensors
+# openpi's JAX checkpoint converted with openpi's script, lm_head zeroed (scripts/get_checkpoint.sh)
 bce67ad35f8cee449e743f56dd1dceece1c0512394d0a46bb9c56cbde26fd9a4  model.safetensors
-29d871dfe62d37dd3a7b3d67b971e82119fb8a6014b8d8579d53e5d6d945dfcf  config.json

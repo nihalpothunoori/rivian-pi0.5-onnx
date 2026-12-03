@@ -2,7 +2,7 @@
 # Download the pi0.5 checkpoint straight from openpi and convert it to PyTorch -> weights/model.safetensors.
 # No account or token: openpi's checkpoints are in a public Google Cloud bucket.
 #
-#   scripts/get_checkpoint.sh          (setup.sh runs this when weights/model.safetensors is missing)
+#   WEIGHTS_SOURCE=openpi ./setup.sh   (setup.sh downloads an already converted public copy by default)
 #
 #   1. openpi @ pinned commit -> .cache/openpi-src (full checkout: the converter needs openpi's JAX code)
 #   2. openpi's own environment from its uv.lock -> .cache/openpi-src/.venv (JAX, flax, orbax, torch)
@@ -20,6 +20,7 @@ OPENPI_COMMIT=215abfb217dbac7d5f1273282331b9b1866c0479
 CHECKPOINT=gs://openpi-assets/checkpoints/pi05_libero
 CONFIG_NAME=pi05_libero
 SRC="$ROOT/.cache/openpi-src"
+export PATH="$ROOT/.tools/uv:$PATH"
 export OPENPI_DATA_HOME="$ROOT/.cache/openpi"
 export UV_PROJECT_ENVIRONMENT="$SRC/.venv"
 export JAX_PLATFORMS=cpu CUDA_VISIBLE_DEVICES=""

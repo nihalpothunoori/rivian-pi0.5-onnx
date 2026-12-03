@@ -16,14 +16,57 @@ cd rivian-pi0.5-onnx
 ./reproduce.sh        # setup + build + parity checks + checksum compare; exit code 0 = everything passed
 ```
 
-No account or token is needed. The first run downloads about 4 GB of Python wheels and openpi's public checkpoint
-(about 12 GB), converts it to PyTorch with openpi's own script, then builds (about 3 minutes on 48 cores).
-Re-running skips every finished setup step.
+That one command is the whole procedure. It needs a Linux x86_64 machine with `bash`, `curl`, `git` and `tar`,
+26 GB of free disk and 20 GB of free RAM. No Python, GPU, account or token is needed, and nothing is written
+outside this folder.
+
+The first run downloads:
+
+| what | from | size |
+|---|---|---|
+| `micromamba` | github.com | 19 MB |
+| Python 3.11 and the packages | conda-forge (conda.anaconda.org) | about 2.5 GB |
+| openpi's PyTorch model code | github.com | under 1 MB |
+| the pi0.5 checkpoint | huggingface.co | 14.5 GB |
+
+It then builds and checks the graphs (about 3 minutes on 48 cores) and ends with `PASS`. Re-running skips every
+finished setup step, and an interrupted checkpoint download resumes where it stopped.
+
+## Python environment
+
+`setup.sh` builds `.venv` from **conda-forge**: the exact package builds listed in `conda-linux-64.txt`, installed
+with `micromamba`. No solver runs, so every machine gets the same files. pypi.org is not contacted, which matters
+on networks that block it.
+
+The reference graphs were first built with PyPI wheels (`requirements.txt`). The conda-forge environment rebuilds
+all 8 files byte-identically:
+
+| | conda-forge (default) | PyPI (`PACKAGES=pypi`) |
+|---|---|---|
+| torch | 2.7.1, CPU build | 2.7.1, CUDA build |
+| transformers, onnx, numpy, safetensors | 4.53.2, 1.17.0, 1.26.4, 0.5.3 | same |
+| onnxruntime | 1.31.0 | 1.31.1 |
+| protobuf | 5.29.3 | 4.25.8 |
+| Python | 3.11.18 | 3.11.16 |
+| download | about 2.5 GB | about 4 GB |
+
+To use the PyPI route instead (uv + `requirements.txt`), run `PACKAGES=pypi ./reproduce.sh`. It needs pypi.org, or
+a mirror passed as `UV_DEFAULT_INDEX=https://<your-mirror>/simple`. A mirror already configured for pip
+(`pip.conf` or `PIP_INDEX_URL`) is picked up without that.
 
 ## Weights
 
 The pi0.5 checkpoint in PyTorch format, **`weights/model.safetensors`** (14.5 GB fp32, not in git).
-`setup.sh` creates it by running **`scripts/get_checkpoint.sh`**, which:
+`setup.sh` downloads it from the public Hugging Face repo
+[`lerobot/pi05_libero_base`](https://huggingface.co/lerobot/pi05_libero_base) at a pinned revision, and checks its
+sha256 against `weights/SHA256SUMS` (`21b87117…`). That file is openpi's `pi05_libero` checkpoint (pi0.5
+fine-tuned by Physical Intelligence) converted to PyTorch in fp32. Compared tensor by tensor with our own
+conversion, all 812 tensors are byte-identical except `gemma_expert.lm_head.weight`. That tensor is not in
+openpi's checkpoint, so the converter fills it with random values, and the model never uses it. Both files build
+byte-identical graphs.
+
+To convert the checkpoint yourself instead, run `WEIGHTS_SOURCE=openpi ./reproduce.sh`. That runs
+**`scripts/get_checkpoint.sh`**, which:
 
 1. clones [openpi](https://github.com/Physical-Intelligence/openpi) at the pinned commit into `.cache/openpi-src/`
    and builds openpi's own environment from its `uv.lock` (JAX, flax, orbax);
@@ -35,8 +78,10 @@ The pi0.5 checkpoint in PyTorch format, **`weights/model.safetensors`** (14.5 GB
 4. zeroes `gemma_expert.lm_head.weight`. That tensor is not in the JAX checkpoint, so the converter fills it with
    random values. The model never uses it, and zeroing it makes the file identical on every run.
 
-The result is checked against `weights/SHA256SUMS` (`bce67ad3…`). If you already have that file, run
-`WEIGHTS_FILE=/path/to/model.safetensors ./setup.sh` to copy it in instead.
+The result is checked against `weights/SHA256SUMS` (`bce67ad3…`). The conversion needs about 35 GB of RAM,
+40 GB of disk, and a few hundred more packages from pypi.org.
+
+If you already have either file, `WEIGHTS_FILE=/path/to/model.safetensors ./reproduce.sh` copies it in instead.
 
 ## The openpi model code
 
@@ -50,9 +95,9 @@ that folder's README). It then copies openpi's patched Gemma / SigLIP / PaliGemm
 
 | file | what it does | output |
 |---|---|---|
-| `setup.sh` | uv → Python 3.11.16 venv with `requirements.txt` → openpi code → transformers patch → weights + sha256 check | `.venv/`, `src/openpi/`, `weights/model.safetensors` |
-| `scripts/get_checkpoint.sh` | run by `setup.sh` when the weights are missing: downloads openpi's public JAX checkpoint and converts it to PyTorch with openpi's own script (see [Weights](#weights)) | `weights/model.safetensors` |
-| `reproduce.sh` | runs `setup.sh`, then the 3 stages below, then compares every graph file with `expected/SHA256SUMS` | `outputs/onnx_float/` |
+| `reproduce.sh` | the one entry point: runs `setup.sh`, then the 3 stages below, then compares every graph file with `expected/SHA256SUMS` | `outputs/onnx_float/` |
+| `setup.sh` | run by `reproduce.sh`: micromamba → `.venv` from `conda-linux-64.txt` → openpi code → transformers patch → checkpoint download + sha256 check | `.tools/`, `.venv/`, `src/openpi/`, `weights/model.safetensors` |
+| `scripts/get_checkpoint.sh` | only with `WEIGHTS_SOURCE=openpi`: downloads openpi's public JAX checkpoint and converts it to PyTorch with openpi's own script (see [Weights](#weights)) | `weights/model.safetensors` |
 | `scripts/float_common.py` | shared helper: loads the checkpoint into `PI0Pytorch` in fp32, cuts each stack to layers 0–1, makes the seeded example inputs | – |
 | `scripts/export_float_onnx.py` | stage 1. Runs the model and records every op with `torch.onnx.export`. Checks the trace in onnxruntime against PyTorch. | `traced/*.onnx`, `traced/export_summary.json`, `logs/1_export.log` |
 | `scripts/collapse_traced_onnx.py` | stage 2. Regroups the flat trace into one box per module (ONNX local functions). Writes the runnable file and the Netron file. Checks runnable == trace. | `collapsed/*.onnx`, `collapsed/*_noweights.onnx`, `collapsed/*_collapse_report.json`, `logs/2_collapse.log` |
@@ -123,28 +168,31 @@ The graphs have no random op. The flow-matching `noise` is a graph input, so the
 ## Layout
 
 ```
-setup.sh, reproduce.sh   the two entry points
-requirements.txt         44 packages pinned to exact versions (torch 2.7.1, transformers 4.53.2, onnx 1.17.0, onnxruntime 1.31.1)
-.python-version          3.11.16
+reproduce.sh             the entry point; it runs setup.sh first
+setup.sh                 tools, Python environment, openpi code, checkpoint (everything stays in this folder)
+conda-linux-64.txt       the default environment: exact conda-forge builds (torch 2.7.1, transformers 4.53.2, onnx 1.17.0)
+requirements.txt         the PACKAGES=pypi environment: 44 PyPI packages pinned to exact versions
+.python-version          3.11.16, the Python of the PACKAGES=pypi environment
 scripts/                 the three stages, float_common.py, get_checkpoint.sh
 openpi_excerpts/         two jax-free excerpts of openpi modules (copied into src/openpi/ by setup.sh)
 graphs/                  the committed ONNX graphs (viewer files, gemma graph structure) + logs of the last run
-weights/                 config.json, SHA256SUMS; scripts/get_checkpoint.sh writes model.safetensors here
+weights/                 config.json, SHA256SUMS; setup.sh downloads model.safetensors here
 expected/SHA256SUMS      reference checksums of the 8 graph files
 GRAPHS.md                what the graphs contain
+.tools/, .venv/, .cache/ (created by setup.sh, gitignored) micromamba, Python, the packages
 src/openpi/              (created by setup.sh, gitignored) openpi's PyTorch model code
 outputs/onnx_float/      (created by reproduce.sh, gitignored) graphs and logs
 ```
 
 ## Known traps
 
-* **The checkpoint conversion needs about 35 GB of RAM.** openpi's stock converter holds the JAX parameters and
-  the PyTorch model in memory at the same time. It runs once; later runs reuse `weights/model.safetensors`.
+* **Converting the checkpoint yourself needs about 35 GB of RAM.** This applies only to `WEIGHTS_SOURCE=openpi`.
+  openpi's stock converter holds the JAX parameters and the PyTorch model in memory at the same time.
 * **The transformers patch is required.** openpi replaces Gemma / SigLIP / PaliGemma modules inside the installed
   `transformers`. `setup.sh` does this and asserts it. If you rebuild `.venv` by hand, re-run `./setup.sh`, or the
   export fails or traces a different model.
 * **Exact versions matter for the checksum compare.** A different torch, onnx or transformers changes the graph
-  bytes even when all numeric checks pass. Use the pinned `requirements.txt` only.
+  bytes even when all numeric checks pass. Use `conda-linux-64.txt` or the pinned `requirements.txt` only.
 * **Checksums can differ on another CPU family.** A different CPU or math library could flip the last bit of a
   constant that PyTorch computes during export. The checksum compare would then fail while every numeric check
   still passes. Trust the numeric checks first. `export_summary.json` and `*_collapse_report.json` are never
@@ -153,8 +201,8 @@ outputs/onnx_float/      (created by reproduce.sh, gitignored) graphs and logs
   `THREADS` if the machine is small. Thread count does not change the output files.
 * **Two layers, not the full model.** The outputs are not the full model's actions. The structure and the weights
   of layers 0–1 are the real ones (see `GRAPHS.md`, Caveats).
-* **Networks that block PyPI.** If `uv pip install` cannot reach pypi.org (some corporate DNS setups), point uv at
-  your mirror with `UV_INDEX_URL=...` or `UV_DEFAULT_INDEX=...`.
+* **Networks that block PyPI.** The default route does not use pypi.org. Only `PACKAGES=pypi` and
+  `WEIGHTS_SOURCE=openpi` do; where pypi.org is blocked they stop with a message saying so.
 
 ## License
 

@@ -1,8 +1,9 @@
 .venv/
 .tools/
+.cache/
 outputs/
 src/
 weights/model.safetensors
+weights/*.part
 weights/tmp*/
 __pycache__/
-.cache/
